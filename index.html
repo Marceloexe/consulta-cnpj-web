@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consulta Pública de CNPJ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-top">
+                <div class="logo-area">
+                    <i class="fa-solid fa-building-columns"></i>
+                    <h1>Consulta CNPJ Brasil</h1>
+                </div>
+                <button id="themeToggleBtn" class="theme-toggle-btn" title="Alternar modo escuro/claro">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+            <p class="subtitle">Consulte dados cadastrais completos de empresas de forma rápida e gratuita.</p>
+        </header>
+
+        <!-- Search Section -->
+        <section class="search-section">
+            <div class="search-box">
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input 
+                        type="text" 
+                        id="cnpjInput" 
+                        placeholder="Digite o CNPJ (ex: 00.000.000/0000-00)" 
+                        maxlength="18"
+                        autocomplete="off"
+                    >
+                </div>
+                <button id="searchBtn" class="btn-primary">
+                    <i class="fa-solid fa-search"></i> Consultar
+                </button>
+            </div>
+            <div id="errorMsg" class="error-message hidden"></div>
+            
+            <!-- History / Recent Searches -->
+            <div id="historyContainer" class="history-container hidden">
+                <span class="history-label"><i class="fa-solid fa-clock-rotate-left"></i> Buscas Recentes:</span>
+                <div id="historyList" class="history-list"></div>
+            </div>
+        </section>
+
+        <!-- Loading / Skeleton State -->
+        <div id="loadingState" class="loading-state hidden">
+            <div class="spinner"></div>
+            <p>Buscando dados na Receita Federal...</p>
+        </div>
+
+        <!-- Results Section (Cards) -->
+        <main id="resultsContainer" class="results-container hidden">
+            
+            <!-- 1. Card Principal (Identificação) -->
+            <div class="card card-main">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-id-card"></i> Identificação da Empresa</h2>
+                    <div id="situacaoBadge" class="badge">ATIVA</div>
+                </div>
+                <div class="card-body">
+                    <div class="info-group full-width">
+                        <span class="label">Razão Social</span>
+                        <div class="value-with-copy">
+                            <span id="resRazaoSocial" class="value">--</span>
+                            <button class="btn-copy" data-copy-target="resRazaoSocial" title="Copiar Razão Social">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="info-group full-width">
+                        <span class="label">Nome Fantasia</span>
+                        <span id="resNomeFantasia" class="value">--</span>
+                    </div>
+
+                    <div class="grid-2-cols">
+                        <div class="info-group">
+                            <span class="label">CNPJ</span>
+                            <div class="value-with-copy">
+                                <span id="resCnpjFormatted" class="value">--</span>
+                                <button class="btn-copy" data-copy-target="resCnpjFormatted" title="Copiar CNPJ Formatado">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                                <button class="btn-copy" data-copy-target-raw="true" id="copyRawCnpj" title="Copiar CNPJ Limpo">
+                                    <i class="fa-solid fa-hashtag"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="info-group">
+                            <span class="label">Início da Atividade</span>
+                            <span id="resDataInicio" class="value">--</span>
+                        </div>
+                    </div>
+
+                    <div class="grid-3-cols">
+                        <div class="info-group">
+                            <span class="label">Natureza Jurídica</span>
+                            <span id="resNaturezaJuridica" class="value">--</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="label">Porte</span>
+                            <span id="resPorte" class="value">--</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="label">Capital Social</span>
+                            <span id="resCapitalSocial" class="value">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Card Regime Tributário (Destaque) -->
+            <div class="card card-tributario">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-file-invoice-dollar"></i> Regime Tributário</h2>
+                </div>
+                <div class="card-body grid-2-cols">
+                    <!-- Simples Nacional -->
+                    <div class="sub-card">
+                        <div class="sub-card-header">
+                            <h3>Simples Nacional</h3>
+                            <span id="badgeSimples" class="badge-mini">--</span>
+                        </div>
+                        <div class="sub-card-body">
+                            <div class="info-group">
+                                <span class="label">Data de Opção</span>
+                                <span id="resSimplesData" class="value">--</span>
+                            </div>
+                            <div class="info-group">
+                                <span class="label">Data de Exclusão</span>
+                                <span id="resSimplesExclusao" class="value">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MEI -->
+                    <div class="sub-card">
+                        <div class="sub-card-header">
+                            <h3>Microempreendedor Individual (MEI)</h3>
+                            <span id="badgeMei" class="badge-mini">--</span>
+                        </div>
+                        <div class="sub-card-body">
+                            <div class="info-group">
+                                <span class="label">Data de Opção</span>
+                                <span id="resMeiData" class="value">--</span>
+                            </div>
+                            <div class="info-group">
+                                <span class="label">Data de Exclusão</span>
+                                <span id="resMeiExclusao" class="value">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Card Endereço e Contato -->
+            <div class="card card-endereco">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-location-dot"></i> Endereço e Contato</h2>
+                </div>
+                <div class="card-body">
+                    <div class="grid-3-cols">
+                        <div class="info-group full-span-2">
+                            <span class="label">Logradouro</span>
+                            <span id="resLogradouro" class="value">--</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="label">Número</span>
+                            <span id="resNumero" class="value">--</span>
+                        </div>
+                    </div>
+
+                    <div class="grid-3-cols">
+                        <div class="info-group">
+                            <span class="label">Complemento</span>
+                            <span id="resComplemento" class="value">--</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="label">Bairro</span>
+                            <span id="resBairro" class="value">--</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="label">CEP</span>
+                            <span id="resCep" class="value">--</span>
+                        </div>
+                    </div>
+
+                    <div class="grid-3-cols">
+                        <div class="info-group">
+                            <span class="label">Município / UF</span>
+                            <span id="resMunicipioUf" class="value">--</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="label">Telefone(s)</span>
+                            <span id="resTelefone" class="value">--</span>
+                        </div>
+                        <div class="info-group">
+                            <span class="label">E-mail</span>
+                            <span id="resEmail" class="value">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Card Atividades Econômicas (CNAEs) -->
+            <div class="card card-cnaes">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-briefcase"></i> Atividades Econômicas (CNAE)</h2>
+                </div>
+                <div class="card-body">
+                    <div class="info-group full-width cnae-main-box">
+                        <span class="label"><i class="fa-solid fa-star"></i> Atividade Principal</span>
+                        <span id="resCnaePrincipal" class="value cnae-highlight">--</span>
+                    </div>
+
+                    <div class="info-group full-width">
+                        <span class="label"><i class="fa-solid fa-list-ul"></i> Atividades Secundárias</span>
+                        <div id="resCnaesSecundarios" class="cnaes-list">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Card Quadro Societário (QSA) -->
+            <div class="card card-qsa">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-users"></i> Quadro Societário (QSA)</h2>
+                </div>
+                <div class="card-body">
+                    <div id="resQsaList" class="qsa-list">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Desenvolvido com Vanilla JS, HTML5 e CSS3 &bull; Dados fornecidos por BrasilAPI &amp; Minha Receita</p>
+        </footer>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden">
+        <i class="fa-solid fa-circle-check"></i> <span id="toastMsg">Copiado com sucesso!</span>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
